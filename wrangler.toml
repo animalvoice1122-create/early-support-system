@@ -1,6 +1,6 @@
 name = "early-support-action"
 compatibility_date = "2026-12-09"
-pages_build_output_dir = "./public"
+pages_build_output_dir = "."
 
 [[d1_databases]]
 binding = "SIGNATURES"
