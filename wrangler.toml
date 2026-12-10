@@ -5,4 +5,4 @@ pages_build_output_dir = "."
 [[d1_databases]]
 binding = "SIGNATURES"
 database_name = "early-support-signatures"
-database_id = "REPLACE_WITH_YOUR_D1_DATABASE_ID"
+database_id = "b6dc7f4c-cf75-4a6c-b72f-52c6cdd16eac"
