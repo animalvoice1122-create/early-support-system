@@ -20,6 +20,26 @@ const menu=document.querySelector(".menu-toggle"),nav=document.querySelector(".s
 menu.addEventListener("click",()=>{const open=nav.classList.toggle("open");menu.setAttribute("aria-expanded",String(open));});
 nav.querySelectorAll("a").forEach(a=>a.addEventListener("click",()=>nav.classList.remove("open")));
 
+async function loadPublicOpinions(){
+  const container=document.getElementById("publicOpinionList");
+  if(!container)return;
+  try{
+    const response=await fetch("/api/opinions",{cache:"no-store"});
+    const data=await response.json();
+    const opinions=Array.isArray(data.opinions)?data.opinions:[];
+    if(!opinions.length){container.innerHTML='<p class="public-opinion-empty">公開された意見はまだありません。</p>';return;}
+    container.innerHTML=opinions.map(item=>{
+      const date=item.created_at?String(item.created_at).slice(0,10):"";
+      const place=item.prefecture?'<span>'+escapeOpinionText(item.prefecture)+'</span>':"";
+      return '<article class="public-opinion-card"><p>'+escapeOpinionText(item.opinion)+'</p><div class="public-opinion-meta">'+place+(date?'<time>'+escapeOpinionText(date)+'</time>':"")+'</div></article>';
+    }).join("");
+  }catch(e){container.innerHTML='<p class="public-opinion-empty">意見を読み込めませんでした。</p>';}
+}
+function escapeOpinionText(value){
+  return String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+loadPublicOpinions();
+
 document.getElementById("signForm").addEventListener("submit",async e=>{
   e.preventDefault();
   const form=e.currentTarget,msg=document.getElementById("formMessage"),btn=form.querySelector("button[type=submit]");
