@@ -20,12 +20,6 @@ const menu=document.querySelector(".menu-toggle"),nav=document.querySelector(".s
 menu.addEventListener("click",()=>{const open=nav.classList.toggle("open");menu.setAttribute("aria-expanded",String(open));});
 nav.querySelectorAll("a").forEach(a=>a.addEventListener("click",()=>nav.classList.remove("open")));
 
-async function refreshCount(){
-  try{const r=await fetch("/api/submit");if(!r.ok)return;const d=await r.json();document.getElementById("signatureCount").textContent=(d.count||0).toLocaleString("ja-JP");}
-  catch(e){document.getElementById("signatureCount").textContent="—";}
-}
-refreshCount();
-
 document.getElementById("signForm").addEventListener("submit",async e=>{
   e.preventDefault();
   const form=e.currentTarget,msg=document.getElementById("formMessage"),btn=form.querySelector("button[type=submit]");
@@ -42,7 +36,6 @@ document.getElementById("signForm").addEventListener("submit",async e=>{
     const d=await r.json();
     if(!r.ok)throw new Error(d.error||"送信できませんでした。");
     form.reset();msg.textContent="ご協力ありがとうございます。賛同・ご意見を受け付けました。";
-    await refreshCount();
   }catch(err){msg.textContent=err.message||"通信に失敗しました。時間をおいて再度お試しください。";}
   finally{btn.disabled=false;btn.textContent="賛同・意見を送信する";}
 });
