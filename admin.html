@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="theme-color" content="#24313b">
+<title>賛同・意見 管理画面</title>
+<style>
+:root{color-scheme:light;--ink:#24313b;--muted:#65727b;--line:#dce3e6;--paper:#f5f7f6;--accent:#315d57}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font-family:system-ui,-apple-system,"Noto Sans JP",sans-serif}
+main{max-width:900px;margin:0 auto;padding:28px 16px 60px}.top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1{font-size:1.45rem;margin:0 0 8px}.lead{color:var(--muted);margin:0 0 24px;font-size:.92rem}
+.panel,.entry{background:white;border:1px solid var(--line);border-radius:14px;padding:16px;margin:14px 0}
+label{display:block;font-weight:650;margin-bottom:8px}input{width:100%;padding:12px;border:1px solid #bdc8cd;border-radius:9px;font:inherit}
+button{border:0;border-radius:9px;background:var(--accent);color:white;padding:11px 16px;font:inherit;font-weight:650;cursor:pointer}
+button.secondary{background:#e8eeee;color:var(--ink)}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.status{color:var(--muted);font-size:.9rem;margin-top:10px}.hidden{display:none!important}
+.entry h2{font-size:1rem;margin:0 0 8px;white-space:pre-wrap;overflow-wrap:anywhere}
+.meta{font-size:.82rem;color:var(--muted);margin-bottom:10px;line-height:1.7}
+.body{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.75}
+.tags{font-size:.82rem;color:#365d58;margin:8px 0}
+.empty{padding:28px;text-align:center;color:var(--muted)}
+small.note{display:block;color:var(--muted);line-height:1.6;margin-top:16px}
+</style>
+</head>
+<body><main>
+<div class="top"><div><h1>賛同・意見 管理画面</h1><p class="lead">寄せられた回答を新しい順に確認できます。</p></div><a href="/" style="color:var(--accent)">公開サイトへ戻る</a></div>
+<section class="panel" id="login">
+<label for="password">管理者パスワード</label>
+<input id="password" type="password" autocomplete="current-password" placeholder="Cloudflareに登録した管理者パスワード">
+<div class="actions"><button id="load">ログインして回答を表示</button></div>
+<p class="status" id="loginStatus" role="status"></p>
+<small class="note">管理者パスワードはこのページに保存されません。画面を閉じると再度入力が必要です。</small>
+</section>
+<section id="results" class="hidden">
+<div class="top"><p id="summary" class="lead"></p><div class="actions"><button class="secondary" id="reload">更新</button><button class="secondary" id="csv">CSVを保存</button><button class="secondary" id="logout">ログアウト</button></div></div>
+<div id="list"></div>
+</section>
+</main>
+<script>
+let currentRows=[];
+const $=id=>document.getElementById(id);
+function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function csvCell(v){return '"'+String(v??"").replace(/"/g,'""')+'"';}
+async function loadRows(){
+ const password=$("password").value;
+ $("loginStatus").textContent="読み込み中…";
+ try{
+  const r=await fetch("/api/admin",{headers:{Authorization:"Bearer "+password},cache:"no-store"});
+  const d=await r.json();
+  if(!r.ok)throw new Error(d.error||"読み込めませんでした。");
+  currentRows=d.submissions||[];
+  $("login").classList.add("hidden");$("results").classList.remove("hidden");
+  $("summary").textContent=currentRows.length+"件の回答（最大500件を新しい順に表示）";
+  $("list").innerHTML=currentRows.length?currentRows.map(row=>{
+   let areas=[];try{areas=JSON.parse(row.areas||"[]");}catch{}
+   return '<article class="entry"><h2>'+esc(row.display_name||"匿名")+'｜'+esc(row.stance)+'</h2><div class="meta">'+esc(row.created_at)+'　'+esc(row.prefecture||"地域未入力")+'　ID: '+esc(row.id)+'</div>'+(areas.length?'<div class="tags">'+areas.map(esc).join("／")+'</div>':"")+'<div class="body">'+esc(row.opinion||"（自由意見なし）")+'</div></article>';
+  }).join(""):'<div class="panel empty">まだ回答はありません。</div>';
+ }catch(e){$("loginStatus").textContent=e.message;}
+}
+$("load").addEventListener("click",loadRows);
+$("password").addEventListener("keydown",e=>{if(e.key==="Enter")loadRows();});
+$("reload").addEventListener("click",loadRows);
+$("logout").addEventListener("click",()=>{currentRows=[];$("password").value="";$("results").classList.add("hidden");$("login").classList.remove("hidden");$("loginStatus").textContent="ログアウトしました。";});
+$("csv").addEventListener("click",()=>{
+ const headers=["ID","賛同内容","表示名","都道府県","要望分野","意見","送信日時"];
+ const rows=currentRows.map(r=>[r.id,r.stance,r.display_name,r.prefecture,r.areas,r.opinion,r.created_at]);
+ const csv="\uFEFF"+[headers,...rows].map(row=>row.map(csvCell).join(",")).join("\r\n");
+ const url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));
+ const a=document.createElement("a");a.href=url;a.download="賛同・意見一覧.csv";a.click();URL.revokeObjectURL(url);
+});
+</script></body></html>
